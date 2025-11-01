@@ -12,6 +12,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'Thu' | 'Chi'>('all');
 
   useEffect(() => {
     // Initialize database on app start
@@ -40,7 +41,7 @@ export default function HomeScreen() {
 
   const filterExpenses = (items: any[], query: string) => {
     if (!query.trim()) {
-      setFilteredExpenses(items);
+      applyTypeFilter(items);
     } else {
       const filtered = items.filter(
         (item) =>
@@ -48,8 +49,22 @@ export default function HomeScreen() {
           item.type.toLowerCase().includes(query.toLowerCase()) ||
           item.amount.toString().includes(query)
       );
+      applyTypeFilter(filtered);
+    }
+  };
+
+  const applyTypeFilter = (items: any[]) => {
+    if (typeFilter === 'all') {
+      setFilteredExpenses(items);
+    } else {
+      const filtered = items.filter((item) => item.type === typeFilter);
       setFilteredExpenses(filtered);
     }
+  };
+
+  const handleTypeFilter = (type: 'all' | 'Thu' | 'Chi') => {
+    setTypeFilter(type);
+    filterExpenses(expenses, searchQuery);
   };
 
   const handleSearch = (text: string) => {
@@ -132,6 +147,31 @@ export default function HomeScreen() {
           onChangeText={handleSearch}
           placeholderTextColor="#999"
         />
+        
+        <View style={styles.filterContainer}>
+          <TouchableOpacity
+            style={[styles.filterButton, typeFilter === 'all' && styles.filterButtonActive]}
+            onPress={() => handleTypeFilter('all')}>
+            <ThemedText style={[styles.filterButtonText, typeFilter === 'all' && styles.filterButtonTextActive]}>
+              Tất cả
+            </ThemedText>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.filterButton, typeFilter === 'Thu' && styles.filterButtonActive]}
+            onPress={() => handleTypeFilter('Thu')}>
+            <ThemedText style={[styles.filterButtonText, typeFilter === 'Thu' && styles.filterButtonTextActive]}>
+              Thu
+            </ThemedText>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.filterButton, typeFilter === 'Chi' && styles.filterButtonActive]}
+            onPress={() => handleTypeFilter('Chi')}>
+            <ThemedText style={[styles.filterButtonText, typeFilter === 'Chi' && styles.filterButtonTextActive]}>
+              Chi
+            </ThemedText>
+          </TouchableOpacity>
+        </View>
+
         <TouchableOpacity style={styles.addButton} onPress={handleAddExpense}>
           <ThemedText style={styles.addButtonText}>+ Add Expense</ThemedText>
         </TouchableOpacity>
@@ -180,6 +220,31 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 12,
     fontSize: 16,
+  },
+  filterContainer: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  filterButton: {
+    flex: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  filterButtonActive: {
+    backgroundColor: '#007AFF',
+    borderColor: '#007AFF',
+  },
+  filterButtonText: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  filterButtonTextActive: {
+    color: '#fff',
   },
   addButton: {
     backgroundColor: '#007AFF',
