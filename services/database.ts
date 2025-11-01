@@ -84,3 +84,17 @@ export const getExpenseById = async (id: number) => {
     throw error;
   }
 };
+
+export const deleteExpense = async (id: number) => {
+  try {
+    const db = getDatabase();
+    const result = await db.runAsync(
+      'DELETE FROM expenses WHERE id = ?',
+      [id]
+    );
+    return result;
+  } catch (error) {
+    console.error('Error deleting expense:', error);
+    throw error;
+  }
+};

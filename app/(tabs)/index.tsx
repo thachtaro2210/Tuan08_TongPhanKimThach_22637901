@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet, SafeAreaView, FlatList, RefreshControl } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, SafeAreaView, FlatList, RefreshControl, Alert } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { initDatabase, getAllExpenses } from '@/services/database';
+import { initDatabase, getAllExpenses, deleteExpense } from '@/services/database';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -48,10 +48,40 @@ export default function HomeScreen() {
     router.push({ pathname: '/edit-expense', params: { id } });
   };
 
+  const handleDeleteExpense = (id: number, title: string) => {
+    Alert.alert(
+      'Delete Expense',
+      `Are you sure you want to delete "${title}"?`,
+      [
+        {
+          text: 'Cancel',
+          onPress: () => {},
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          onPress: async () => {
+            try {
+              await deleteExpense(id);
+              loadExpenses();
+              alert('Expense deleted successfully');
+            } catch (error) {
+              alert('Error deleting expense');
+              console.error(error);
+            }
+          },
+          style: 'destructive',
+        },
+      ]
+    );
+  };
+
   const renderExpenseItem = ({ item }: { item: any }) => (
     <TouchableOpacity 
       style={styles.expenseItem}
-      onPress={() => handleEditExpense(item.id)}>
+      onPress={() => handleEditExpense(item.id)}
+      onLongPress={() => handleDeleteExpense(item.id, item.title)}
+      delayLongPress={500}>
       <View style={styles.itemContent}>
         <View style={styles.itemHeader}>
           <ThemedText style={styles.itemTitle}>{item.title}</ThemedText>
