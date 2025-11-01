@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet, SafeAreaView, FlatList, RefreshControl, Alert } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, SafeAreaView, FlatList, RefreshControl, Alert, TextInput } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -8,8 +8,10 @@ import { initDatabase, getAllExpenses, deleteExpense } from '@/services/database
 export default function HomeScreen() {
   const router = useRouter();
   const [expenses, setExpenses] = useState<any[]>([]);
+  const [filteredExpenses, setFilteredExpenses] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     // Initialize database on app start
@@ -27,12 +29,32 @@ export default function HomeScreen() {
       setLoading(true);
       const data = await getAllExpenses();
       setExpenses(data || []);
+      filterExpenses(data || [], searchQuery);
     } catch (error) {
       console.error('Error loading expenses:', error);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
+  };
+
+  const filterExpenses = (items: any[], query: string) => {
+    if (!query.trim()) {
+      setFilteredExpenses(items);
+    } else {
+      const filtered = items.filter(
+        (item) =>
+          item.title.toLowerCase().includes(query.toLowerCase()) ||
+          item.type.toLowerCase().includes(query.toLowerCase()) ||
+          item.amount.toString().includes(query)
+      );
+      setFilteredExpenses(filtered);
+    }
+  };
+
+  const handleSearch = (text: string) => {
+    setSearchQuery(text);
+    filterExpenses(expenses, text);
   };
 
   const onRefresh = () => {
@@ -103,12 +125,19 @@ export default function HomeScreen() {
         <ThemedText type="title" style={styles.title}>EXPENSE TRACKER</ThemedText>
       </ThemedView>
       <View style={styles.content}>
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search by title, type, or amount..."
+          value={searchQuery}
+          onChangeText={handleSearch}
+          placeholderTextColor="#999"
+        />
         <TouchableOpacity style={styles.addButton} onPress={handleAddExpense}>
           <ThemedText style={styles.addButtonText}>+ Add Expense</ThemedText>
         </TouchableOpacity>
         
         <FlatList
-          data={expenses}
+          data={filteredExpenses}
           renderItem={renderExpenseItem}
           keyExtractor={(item) => item.id.toString()}
           style={styles.list}
@@ -143,6 +172,14 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     padding: 16,
+  },
+  searchInput: {
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 12,
+    fontSize: 16,
   },
   addButton: {
     backgroundColor: '#007AFF',
