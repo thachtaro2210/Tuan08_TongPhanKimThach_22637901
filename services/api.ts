@@ -1,14 +1,14 @@
 import { getAllExpenses } from './database';
 
-const API_BASE_URL = 'https://mockapi.io/data'; // Default, có thể thay đổi
+let API_BASE_URL = 'https://67c83bfc0acf98d0708588e.mockapi.io/expenses';
 
 export const setApiBaseUrl = (url: string) => {
-  // Store API URL if needed
-  localStorage?.setItem('apiBaseUrl', url);
+  API_BASE_URL = url;
+  console.log('API URL updated to:', url);
 };
 
 export const getApiBaseUrl = () => {
-  return localStorage?.getItem('apiBaseUrl') || API_BASE_URL;
+  return API_BASE_URL;
 };
 
 export const syncExpensesToApi = async (apiUrl: string) => {
@@ -18,26 +18,33 @@ export const syncExpensesToApi = async (apiUrl: string) => {
     
     if (!expenses || expenses.length === 0) {
       console.log('No expenses to sync');
-      return { success: true, message: 'No expenses to sync' };
+      return { success: true, message: 'No expenses to sync', count: 0 };
     }
 
-    // First, delete all existing records from API
-    console.log('Deleting existing records from API...');
+    console.log(`Syncing ${expenses.length} expenses to ${apiUrl}`);
+
+    // First, get all existing records from API to delete them
+    console.log('Fetching existing records from API...');
     try {
-      const response = await fetch(apiUrl, {
-        method: 'GET',
-      });
-      const existingData = await response.json();
-      
-      if (Array.isArray(existingData)) {
-        for (const item of existingData) {
-          await fetch(`${apiUrl}/${item.id}`, {
-            method: 'DELETE',
-          });
+      const getResponse = await fetch(apiUrl);
+      if (getResponse.ok) {
+        const existingData = await getResponse.json();
+        
+        if (Array.isArray(existingData) && existingData.length > 0) {
+          console.log(`Deleting ${existingData.length} existing records...`);
+          for (const item of existingData) {
+            try {
+              await fetch(`${apiUrl}/${item.id}`, {
+                method: 'DELETE',
+              });
+            } catch (error) {
+              console.log(`Could not delete record ${item.id}:`, error);
+            }
+          }
         }
       }
     } catch (error) {
-      console.log('Could not delete existing records:', error);
+      console.log('Could not fetch/delete existing records:', error);
     }
 
     // Then, upload all local expenses to API
@@ -66,14 +73,18 @@ export const syncExpensesToApi = async (apiUrl: string) => {
 
         const result = await response.json();
         uploadResults.push(result);
+        console.log(`Uploaded expense: ${(expense as any).title}`);
       } catch (error) {
         console.error('Error uploading expense:', error);
       }
     }
 
+    // Update the base URL with the one user provided
+    API_BASE_URL = apiUrl;
+
     return {
       success: true,
-      message: `Successfully synced ${uploadResults.length} expenses to API`,
+      message: `Successfully synced ${uploadResults.length}/${expenses.length} expenses to API`,
       count: uploadResults.length,
     };
   } catch (error) {

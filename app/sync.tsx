@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import { View, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { syncExpensesToApi, setApiBaseUrl } from '@/services/api';
+import { syncExpensesToApi, getApiBaseUrl } from '@/services/api';
 import { useRouter } from 'expo-router';
 
 export default function SyncScreen() {
   const router = useRouter();
-  const [apiUrl, setApiUrl] = useState('https://mockapi.io/data');
+  const [apiUrl, setApiUrl] = useState(getApiBaseUrl());
   const [loading, setLoading] = useState(false);
   const [syncResult, setSyncResult] = useState<any>(null);
 
@@ -22,7 +22,6 @@ export default function SyncScreen() {
       setSyncResult(null);
       const result = await syncExpensesToApi(apiUrl);
       setSyncResult(result);
-      setApiBaseUrl(apiUrl);
       
       if (result.success) {
         Alert.alert(
@@ -48,13 +47,13 @@ export default function SyncScreen() {
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.content}>
         <ThemedView style={styles.section}>
-          <ThemedText style={styles.label}>API URL</ThemedText>
+          <ThemedText style={styles.label}>MockAPI URL</ThemedText>
           <ThemedText style={styles.description}>
-            Enter your MockAPI endpoint URL (e.g., https://mockapi.io/data)
+            Enter your MockAPI endpoint URL for the expenses resource
           </ThemedText>
           <TextInput
             style={styles.input}
-            placeholder="https://mockapi.io/data"
+            placeholder="https://xxxxx.mockapi.io/expenses"
             value={apiUrl}
             onChangeText={setApiUrl}
             editable={!loading}
@@ -66,13 +65,23 @@ export default function SyncScreen() {
           <ThemedText style={styles.label}>Expected JSON Structure</ThemedText>
           <ThemedText style={styles.codeBlock}>
 {`{
-  "title": "string",
-  "amount": "number",
-  "type": "string (Thu/Chi)",
-  "createdAt": "ISO date string",
-  "isDeleted": "number (0/1)"
+  "id": 1,
+  "title": "Coffee",
+  "amount": 5.50,
+  "type": "Chi",
+  "createdAt": "2025-11-01T...",
+  "isDeleted": 0
 }`}
           </ThemedText>
+        </ThemedView>
+
+        <ThemedView style={styles.section}>
+          <ThemedText style={styles.label}>Steps to setup:</ThemedText>
+          <ThemedText style={styles.stepText}>1. Go to https://mockapi.io/</ThemedText>
+          <ThemedText style={styles.stepText}>2. Create a project</ThemedText>
+          <ThemedText style={styles.stepText}>3. Create a resource named "expenses"</ThemedText>
+          <ThemedText style={styles.stepText}>4. Paste the resource URL above</ThemedText>
+          <ThemedText style={styles.stepText}>5. Click "Sync Data to API"</ThemedText>
         </ThemedView>
 
         <TouchableOpacity
@@ -135,6 +144,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'Courier New',
     marginTop: 8,
+  },
+  stepText: {
+    fontSize: 14,
+    marginBottom: 4,
+    marginLeft: 12,
   },
   syncButton: {
     backgroundColor: '#007AFF',
