@@ -24,11 +24,11 @@ export default function EditExpenseScreen() {
   const loadExpense = async () => {
     try {
       if (!id) return;
-      const expense = await getExpenseById(Number(id));
+      const expense: any = await getExpenseById(Number(id));
       if (expense) {
-        setTitle(expense.title);
-        setAmount(expense.amount.toString());
-        setType(expense.type);
+        setTitle(expense.title || '');
+        setAmount((expense.amount || 0).toString());
+        setType(expense.type || 'Chi');
       }
     } catch (error) {
       console.error('Error loading expense:', error);
