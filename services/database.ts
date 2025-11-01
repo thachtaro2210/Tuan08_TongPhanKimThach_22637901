@@ -56,3 +56,31 @@ export const getAllExpenses = async () => {
     throw error;
   }
 };
+
+export const updateExpense = async (id: number, title: string, amount: number, type: 'Thu' | 'Chi') => {
+  try {
+    const db = getDatabase();
+    const result = await db.runAsync(
+      'UPDATE expenses SET title = ?, amount = ?, type = ? WHERE id = ?',
+      [title, amount, type, id]
+    );
+    return result;
+  } catch (error) {
+    console.error('Error updating expense:', error);
+    throw error;
+  }
+};
+
+export const getExpenseById = async (id: number) => {
+  try {
+    const db = getDatabase();
+    const result = await db.getFirstAsync(
+      'SELECT * FROM expenses WHERE id = ?',
+      [id]
+    );
+    return result;
+  } catch (error) {
+    console.error('Error fetching expense:', error);
+    throw error;
+  }
+};
