@@ -13,7 +13,8 @@ export const initDatabase = async () => {
         title TEXT NOT NULL,
         amount REAL NOT NULL,
         type TEXT NOT NULL,
-        createdAt TEXT NOT NULL
+        createdAt TEXT NOT NULL,
+        isDeleted INTEGER DEFAULT 0
       );
     `);
     
@@ -48,7 +49,7 @@ export const getAllExpenses = async () => {
   try {
     const db = getDatabase();
     const result = await db.getAllAsync(
-      'SELECT * FROM expenses ORDER BY createdAt DESC'
+      'SELECT * FROM expenses WHERE isDeleted = 0 ORDER BY createdAt DESC'
     );
     return result;
   } catch (error) {
@@ -89,12 +90,39 @@ export const deleteExpense = async (id: number) => {
   try {
     const db = getDatabase();
     const result = await db.runAsync(
-      'DELETE FROM expenses WHERE id = ?',
+      'UPDATE expenses SET isDeleted = 1 WHERE id = ?',
       [id]
     );
     return result;
   } catch (error) {
     console.error('Error deleting expense:', error);
+    throw error;
+  }
+};
+
+export const getDeletedExpenses = async () => {
+  try {
+    const db = getDatabase();
+    const result = await db.getAllAsync(
+      'SELECT * FROM expenses WHERE isDeleted = 1 ORDER BY createdAt DESC'
+    );
+    return result;
+  } catch (error) {
+    console.error('Error fetching deleted expenses:', error);
+    throw error;
+  }
+};
+
+export const restoreExpense = async (id: number) => {
+  try {
+    const db = getDatabase();
+    const result = await db.runAsync(
+      'UPDATE expenses SET isDeleted = 0 WHERE id = ?',
+      [id]
+    );
+    return result;
+  } catch (error) {
+    console.error('Error restoring expense:', error);
     throw error;
   }
 };
